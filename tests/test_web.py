@@ -186,17 +186,18 @@ class ServerTests(WebCase):
         thread = threading.Thread(target=lambda: done.append(web_server.run_window(self.hub, open_browser=False, idle=0.5)))
         thread.start()
         address = None
-        for _ in range(100):
+        for _ in range(400):  # up to 20 s: a busy CI machine starts the server slowly
             address = web_server.running_window(self.hub)
             if address:
                 break
             time.sleep(0.05)
         self.assertIsNotNone(address)
-        with urllib.request.urlopen(address, timeout=5) as response:
+        opener = web_server.local_opener()
+        with opener(address, timeout=5) as response:
             self.assertIn(b"Beyond Software", response.read())
         request = urllib.request.Request(address + "api/action", data=b"{}", method="POST")  # no JSON type: refused
         with self.assertRaises(urllib.error.HTTPError) as ctx:
-            urllib.request.urlopen(request, timeout=5)
+            opener(request, timeout=5)
         self.assertEqual(ctx.exception.code, 415)
         self.assertEqual(web_server.run_window(self.hub, open_browser=False), address)  # a second start reuses it
         thread.join(timeout=10)

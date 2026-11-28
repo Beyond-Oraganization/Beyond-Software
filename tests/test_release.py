@@ -25,7 +25,8 @@ class PayloadTests(unittest.TestCase):
     def test_the_pth_line_reaches_the_hub_code(self):
         for windows in (False, True):
             site = build.site_packages("/pkg", windows)
-            self.assertEqual(os.path.normpath(os.path.join(site, build.pth_line(windows))), os.path.join("/pkg", "app", "src"))
+            self.assertEqual(os.path.normpath(os.path.join(site, build.pth_line(windows))),
+                             os.path.normpath(os.path.join("/pkg", "app", "src")))
 
     def test_a_built_payload_passes_the_running_hubs_own_check(self):
         with tempfile.TemporaryDirectory() as folder:

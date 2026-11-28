@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
 
 from beyond_software import catalog, platforms
@@ -96,12 +97,13 @@ class PlatformTests(unittest.TestCase):
 
     def test_folders_follow_the_system_and_the_override(self):
         self.assertEqual(platforms.default_folders("darwin", {}, "/Users/ala").root,
-                         "/Users/ala/Library/Application Support/Beyond Software")
+                         os.path.join("/Users/ala", "Library", "Application Support", "Beyond Software"))
         win = platforms.default_folders("win32", {"LOCALAPPDATA": "L"}, "h").root
         self.assertTrue(win.endswith("Beyond Software") and "Programs" in win)
-        self.assertEqual(platforms.default_folders("darwin", {"BEYOND_SOFTWARE_HOME": "/tmp/hub"}, "h").root, "/tmp/hub")
+        self.assertEqual(platforms.default_folders("darwin", {"BEYOND_SOFTWARE_HOME": "/tmp/hub"}, "h").root,
+                         os.path.abspath("/tmp/hub"))
         self.assertEqual(platforms.product_data_dir("Beyond Sales", "darwin", {}, "/Users/ala"),
-                         "/Users/ala/Library/Application Support/Beyond Sales")
+                         os.path.join("/Users/ala", "Library", "Application Support", "Beyond Sales"))
 
     def test_versions(self):
         self.assertLess(parse_version("1.9.0"), parse_version("1.10.0"))

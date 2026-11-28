@@ -59,8 +59,15 @@ def ui_file(hub: Hub) -> str:
     return os.path.join(hub.folders.root, "ui.json")
 
 
-def running_window(hub: Hub, opener: Callable = urllib.request.urlopen) -> str | None:
+def local_opener() -> Callable:
+    """`urlopen` that never goes through a proxy: the window is on this computer, and a system or corporate proxy
+    would otherwise get the request (or refuse it)."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+
+def running_window(hub: Hub, opener: Callable | None = None) -> str | None:
     """The address of a window that is already running for this user, or None."""
+    opener = opener or local_opener()
     try:
         with open(ui_file(hub), encoding="utf-8") as handle:
             port = int(json.load(handle)["port"])
