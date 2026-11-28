@@ -1,0 +1,61 @@
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "beyond-software"
+version = "0.1.0"
+description = "Beyond Software: installs, updates and removes Beyond products (Beyond Sales first)"
+requires-python = ">=3.13"
+dependencies = [
+    "cryptography>=44",  # Ed25519: the hub checks the signature of the product catalog
+]
+
+[project.scripts]
+beyond-software = "beyond_software.cli:main"
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "mypy",
+    "pytest>=8",
+    "pytest-timeout>=2.4.0",
+]
+
+[tool.uv]
+package = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "BLE", "S", "C90", "PLR0912", "PLR0913", "PLR0915", "T20", "RUF", "D101", "D103"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/beyond_software/cli.py" = ["T201", "D103"]
+"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLR0913", "D101", "D103", "T201"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-args = 7
+max-branches = 12
+max-statements = 50
+
+[tool.mypy]
+python_version = "3.13"
+files = ["src"]
+mypy_path = "src"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+timeout = 120

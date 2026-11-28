@@ -1,0 +1,13 @@
+# Environment and tool caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+
+# Built hub packages and installers
+/dist/
