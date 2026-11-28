@@ -8,9 +8,34 @@ product's data unless the user asks for that separately.
 It runs per user, without administrator rights, on **Apple silicon Macs** (`macos-arm64`) and **64-bit Windows 10/11**
 (`windows-x64`).
 
-> **Status:** the core (catalog, packages, install, update with rollback, uninstall), the window and a command line are
-> done and tested, including a real install, update and removal of Beyond Sales. Next: the hub's own installers
-> (`Beyond Software.dmg`, `Beyond Software Setup.exe`) and its self-update.
+> **Status:** the core, the window, the command line, self-update and the release tooling are done and tested. The Mac
+> app and DMG were built and tried on Apple silicon. The Windows installer and launcher are built and tried only by the
+> release workflow on GitHub's Windows machines. Before the first public release: the catalog's public key, the SIL Open
+> Font License text, and (to avoid security warnings) a Developer ID for macOS and a code signing certificate for
+> Windows.
+
+## Installing
+
+- **macOS:** open `Beyond Software.dmg` and drag Beyond Software to Applications. Until the app is signed with a
+  Developer ID and notarized, macOS refuses to open it the first time: open it once from System Settings → Privacy &
+  Security → Open Anyway.
+- **Windows:** run `Beyond Software Setup.exe`. It installs for you only, without administrator rights, into
+  `%LOCALAPPDATA%\Programs\Beyond Software`, and adds Beyond Software to the Start menu. Until the installer is signed,
+  SmartScreen warns about it: More info → Run anyway. To remove it, use Settings → Apps; it first removes the products
+  you installed and asks whether their data goes too.
+
+Both start the same way: a small **launcher** (`release/launcher.c`) runs the hub's own Python with
+`-I -B -m beyond_software`. On macOS it picks the newer of the hub inside the app and a self-updated one named in
+`~/Library/Application Support/Beyond Software/hub/current.txt`; on Windows the version named in
+`hub\current.txt` of the install folder. `-B` keeps Python from writing into the signed app (the build ships
+precompiled bytecode).
+
+## Updating Beyond Software itself
+
+The hub's own releases are in the same signed catalog, under the id `beyond-software`. When a newer one exists, the window
+offers **Update Beyond Software**: the new version is downloaded, checked (size, SHA-256, `hub.json`), unpacked next to the
+running one into `hub/<version>/`, and `hub/current.txt` is replaced; the window then closes, and the next start runs the
+new version. The running and the new version stay on the disk. `beyond-software update-self` does the same.
 
 ## The window
 
@@ -61,11 +86,26 @@ beyond-software update beyond-sales
 beyond-software open beyond-sales
 beyond-software doctor beyond-sales
 beyond-software uninstall beyond-sales [--delete-data]
+beyond-software update-self                # a newer Beyond Software, used from the next start
+beyond-software uninstall-all [--delete-data]   # every product (the Windows uninstaller runs this)
 ```
 
 Until `catalog.PUBLIC_KEY` holds the real key (made with `python -m distribution.publish keygen` in beyond-sales; the
 private half lives only in that repository's `CATALOG_SIGNING_KEY` secret), the hub trusts no catalog and installs
 nothing.
+
+## Releasing Beyond Software
+
+```bash
+.venv/bin/python -m release.build --platform macos-arm64     # dist/Beyond Software.app, .dmg and the self-update archive
+.venv/bin/python -m release.build --platform windows-x64     # on Windows: dist/windows/ for Inno Setup (see the .iss)
+```
+
+Raise `[project].version`, commit, tag `hub-v<version>` and push the tag: `.github/workflows/release.yml` builds the Mac
+app and DMG and the Windows installer, tries each one (the app's window and signature; a silent install, the installed
+hub, a silent removal), then publishes the release `hub-v<version>` and, with the `CATALOG_SIGNING_KEY` secret, the hub's
+entry in the signed catalog (`release/publish.py`). The hub payload is python-build-standalone 3.13 pinned by SHA-256
+(`release/sources.toml`) with the libraries from `uv.lock` and the committed code.
 
 ## Working on it
 

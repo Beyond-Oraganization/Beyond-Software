@@ -1,0 +1,31 @@
+name: Test Beyond Software
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install uv and the environment from uv.lock
+        run: |
+          python -m pip install uv
+          uv sync --frozen
+      - name: Lint, types and tests (scripts/check.sh)
+        run: scripts/check.sh

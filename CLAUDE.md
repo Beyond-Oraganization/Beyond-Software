@@ -20,5 +20,6 @@ with the products and is identical to `distribution/CONTRACT.md` in beyond-sales
 - Tests never download anything and never run product code: serve packages and catalogs from memory (`tests/helpers.py`)
   and use `FakeHooks`. A real trial with a real package happens in a temporary `BEYOND_SOFTWARE_HOME` with a temporary
   product data folder, `setup --no-service` and `open --no-browser`, so nothing touches the system's start entries.
+- Releases: `release/` (not `packaging/`, which would shadow the PyPI package). The launcher must keep `-I -B`; the build must keep precompiling, or running the app breaks its signature (check with `codesign --verify --deep --strict` after running it). `hub/current.txt` is the only link between the launcher, the Windows installer and self-update: change its meaning in all three. Never commit `dist/`.
 - Identifiers, comments and messages are in English. Functions ≤ ~40 lines, types on everything (mypy strict on `src`).
 - Commits in English, small, one logical change per commit.

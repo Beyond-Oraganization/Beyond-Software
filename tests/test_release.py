@@ -1,0 +1,96 @@
+"""The release tooling's rules, checked without building anything (the real build runs in release.yml)."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from datetime import UTC, datetime
+
+from beyond_software import catalog, selfupdate
+from beyond_software.versions import parse_version
+from release import build, publish
+from tests.helpers import keypair
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read(*parts: str) -> str:
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as handle:
+        return handle.read()
+
+
+class PayloadTests(unittest.TestCase):
+    def test_the_pth_line_reaches_the_hub_code(self):
+        for windows in (False, True):
+            site = build.site_packages("/pkg", windows)
+            self.assertEqual(os.path.normpath(os.path.join(site, build.pth_line(windows))), os.path.join("/pkg", "app", "src"))
+
+    def test_a_built_payload_passes_the_running_hubs_own_check(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "hub.json"), "w", encoding="utf-8") as handle:
+                json.dump(build.hub_manifest("0.2.0", "macos-arm64"), handle)
+            os.makedirs(os.path.join(folder, "python", "bin"))
+            open(os.path.join(folder, "python", "bin", "python3"), "w").close()
+            selfupdate.check_hub_folder(folder, parse_version("0.2.0"), "macos-arm64")  # raises if they disagree
+
+    def test_the_pinned_python_matches_the_platforms(self):
+        for platform in build.PLATFORMS:
+            source = build.python_source(platform)
+            self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")
+            self.assertTrue(source["url"].startswith("https://github.com/astral-sh/python-build-standalone/"))
+
+
+class LauncherAndInstallerTests(unittest.TestCase):
+    def test_the_launcher_never_lets_python_write_into_the_app(self):
+        source = read("release", "launcher.c")
+        self.assertIn('L"\\"%ls\\" -I -B -m beyond_software %ls"', source)  # Windows
+        self.assertIn('child[2] = "-B";', source)  # macOS
+        self.assertIn("current.txt", source)
+
+    def test_the_installer_names_the_version_the_launcher_reads_and_removes_products_first(self):
+        script = read("release", "windows", "beyond-software.iss")
+        self.assertIn("{app}\\hub\\current.txt", script)
+        self.assertIn("-I -B -m beyond_software uninstall-all", script)
+        self.assertIn("PrivilegesRequired=lowest", script)
+        self.assertIn("{localappdata}\\Programs\\Beyond Software", script)  # where platforms.default_folders looks
+
+    def test_the_app_bundle_runs_the_launcher_without_a_dock_icon(self):
+        plist = read("release", "macos", "Info.plist")
+        self.assertIn("<key>CFBundleExecutable</key><string>beyond-software</string>", plist)
+        self.assertIn("@VERSION@", plist)
+        self.assertIn("<key>LSUIElement</key><true/>", plist)
+
+
+class PublishTests(unittest.TestCase):
+    def test_only_the_update_archives_go_into_the_catalog(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name in ("beyond-software-0.2.0-macos-arm64.tar.gz", "beyond-software-0.2.0-windows-x64.zip",
+                         "Beyond Software.dmg", "Beyond Software Setup.exe"):
+                paths.append(os.path.join(folder, name))
+                with open(paths[-1], "wb") as handle:
+                    handle.write(name.encode())
+            packages = publish.update_packages(paths, "0.2.0")
+        self.assertEqual(sorted(packages), ["macos-arm64", "windows-x64"])
+        self.assertTrue(packages["windows-x64"]["url"].endswith("/hub-v0.2.0/beyond-software-0.2.0-windows-x64.zip"))
+
+    def test_the_signed_catalog_is_one_the_hub_accepts(self):
+        private_key, public = keypair()
+        from cryptography.hazmat.primitives import serialization
+        raw = private_key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+        import base64
+        merged = publish.merge(None, "0.2.0", {"macos-arm64": {"url": "https://github.com/x/a.tar.gz", "sha256": "a" * 64, "size": 1}},
+                               datetime(2026, 11, 28, tzinfo=UTC))
+        data = (json.dumps(merged, indent=2) + "\n").encode()
+        signature = publish.sign(data, base64.b64encode(raw).decode())
+        catalog.verify_signature(data, signature.encode(), public)
+        found = catalog.parse(data)
+        self.assertEqual(selfupdate.available(found, "macos-arm64", parse_version("0.1.0")).version, (0, 2, 0))
+        again = publish.merge(merged, "0.2.0", {}, datetime(2026, 11, 29, tzinfo=UTC))
+        self.assertEqual(len(again["products"]["beyond-software"]["releases"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
