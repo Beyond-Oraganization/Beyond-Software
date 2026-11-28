@@ -95,3 +95,21 @@ class PublishTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AddProductTests(unittest.TestCase):
+    def test_package_entries_come_from_the_uploaded_assets(self):
+        from release import add_product
+        assets = [{"name": "beyond-sales-0.1.0-macos-arm64.tar.gz", "size": 5, "digest": "sha256:" + "a" * 64},
+                  {"name": "beyond-sales-0.1.0-windows-x64.zip", "size": 6, "digest": "sha256:" + "b" * 64},
+                  {"name": "beyond-sales-0.0.9-windows-x64.zip", "size": 7, "digest": "sha256:" + "c" * 64},
+                  {"name": "notes.txt", "size": 1, "digest": "sha256:" + "d" * 64}]
+        packages = add_product.packages_from_assets("beyond-sales", "0.1.0", assets)
+        self.assertEqual(sorted(packages), ["macos-arm64", "windows-x64"])
+        self.assertEqual(packages["windows-x64"]["sha256"], "b" * 64)
+        merged = add_product.merge({"schema": 1, "products": {"beyond-software": {"releases": []}}}, "beyond-sales", "0.1.0",
+                                   packages, datetime(2026, 11, 28, tzinfo=UTC))
+        found = catalog.parse(json.dumps(merged).encode())
+        self.assertEqual(sorted(found.products), ["beyond-sales", "beyond-software"])  # the hub's entry stays
+        self.assertEqual(catalog.pick_release(found.products["beyond-sales"], "windows-x64", parse_version("0.1.0")).version,
+                         (0, 1, 0))

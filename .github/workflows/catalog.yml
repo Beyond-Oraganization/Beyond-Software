@@ -1,0 +1,39 @@
+name: Add a product release to the catalog
+
+# Run by hand after a product's packages are uploaded to the release <product>-v<version> in this repository:
+# signs the catalog with CATALOG_SIGNING_KEY and replaces it in the `catalog` release (release/add_product.py).
+
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: "Product id"
+        type: choice
+        options: [beyond-sales]
+      version:
+        description: "Version (MAJOR.MINOR.PATCH), already uploaded as <product>-v<version>"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install uv and the environment from uv.lock
+        run: |
+          python -m pip install uv
+          uv sync --frozen
+      - name: Sign and publish the catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+          PRODUCT: ${{ inputs.product }}
+          VERSION: ${{ inputs.version }}
+        run: uv run python -m release.add_product "$PRODUCT" "$VERSION"
