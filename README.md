@@ -8,9 +8,23 @@ product's data unless the user asks for that separately.
 It runs per user, without administrator rights, on **Apple silicon Macs** (`macos-arm64`) and **64-bit Windows 10/11**
 (`windows-x64`).
 
-> **Status:** the core (catalog, packages, install, update with rollback, uninstall) and a command line are done and
-> tested, including a real install and update of Beyond Sales. Next: the window (a local page in the Beyondia design),
-> the hub's own installers (`Beyond Software.dmg`, `Beyond Software Setup.exe`) and its self-update.
+> **Status:** the core (catalog, packages, install, update with rollback, uninstall), the window and a command line are
+> done and tested, including a real install, update and removal of Beyond Sales. Next: the hub's own installers
+> (`Beyond Software.dmg`, `Beyond Software Setup.exe`) and its self-update.
+
+## The window
+
+`beyond-software` without a command opens the window: a page served on `127.0.0.1` and opened in the browser, in the
+Beyondia website's look (Classic and Light themes, the website's fonts, remembered under `beyondia-theme`). Each product
+has a card with its installed and newest version and **Install**, **Open**, **Update**, **Check** and **Remove…**; an
+operation shows its phase and download progress, and a failure shows the product's own output. **Remove…** keeps the
+data unless you tick "Also delete all its data" and type the product id, which the server checks again. Products that
+are installed stay manageable even when the catalog cannot be trusted. One window per user (`ui.json` in the hub
+folder); it ends by itself about 90 seconds after the page is closed.
+
+The local server answers only `127.0.0.1:<port>` and `localhost:<port>`, refuses a foreign Origin, takes POSTs only as
+small JSON, serves only the files under `web/assets/`, and sends a Content-Security-Policy without outside or inline
+scripts. The page puts everything from the server in as text, never as HTML.
 
 ## How it works
 
@@ -40,6 +54,7 @@ It runs per user, without administrator rights, on **Apple silicon Macs** (`maco
 ## Commands
 
 ```bash
+beyond-software            # the window
 beyond-software list
 beyond-software install beyond-sales
 beyond-software update beyond-sales
@@ -62,5 +77,8 @@ scripts/check.sh         # ruff, mypy, tests (run before every commit)
 
 Code: `src/beyond_software/` — `catalog.py` (fetch, verify, parse, pick a release), `packages.py` (download, unpack,
 read `product.json`), `hooks.py` (run hooks), `state.py` (`state.json`, the `current` link, the operation lock),
-`manager.py` (install, update, rollback, uninstall), `platforms.py` (platform and folders), `cli.py`. Tests use real
+`manager.py` (install, update, rollback, uninstall), `platforms.py` (platform and folders), `cli.py`, and `web/`
+(`app.py` routes and protections, `jobs.py` background operations, `server.py` the HTTP server, `assets/` the page,
+the Beyondia tokens and fonts). The fonts (Archivo Black, IBM Plex) are under the SIL Open Font License 1.1; its full
+text still has to be added next to them before the hub is published. Tests use real
 small packages and signed catalogs served from memory, and fake hooks: they never download anything or run product code.

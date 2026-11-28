@@ -1,5 +1,6 @@
-"""Beyond Software from a terminal (the window comes later and uses the same `manager.Hub`):
+"""Beyond Software: without a command it opens its window in the browser; the commands do the same from a terminal.
 
+  beyond-software                            # the window (a local page; it closes itself after the page is closed)
   beyond-software list                       # products, installed versions, available updates
   beyond-software install beyond-sales       # download, check, set up and open the newest version
   beyond-software update beyond-sales        # stop and back up, set up the new version (rolls back if it fails)
@@ -52,7 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="beyond-software", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=f"Beyond Software {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command")
+    window = sub.add_parser("window", help="Open the window (the default without a command).")
+    window.add_argument("--port", type=int, default=0, help="Port on 127.0.0.1 (default: a free one).")
+    window.add_argument("--no-browser", action="store_true", help="Only print the address.")
     sub.add_parser("list", help="Products and versions.")
     for name, text in (("install", "Install the newest version."), ("update", "Update to the newest version."),
                        ("open", "Open the product."), ("doctor", "The product's own checks.")):
@@ -69,6 +73,10 @@ def main(argv: list | None = None, hub: Hub | None = None) -> int:
     args = build_parser().parse_args(argv)
     hub = hub or Hub()
     try:
+        if args.command in (None, "window"):
+            from beyond_software.web.server import run_window
+            run_window(hub, port=getattr(args, "port", 0), open_browser=not getattr(args, "no_browser", False))
+            return 0
         if args.command == "list":
             return cmd_list(hub, args)
         if args.command == "install":

@@ -35,7 +35,7 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/beyond_software/cli.py" = ["T201", "D103"]
-"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLR0913", "D101", "D103", "T201"]
+"tests/**" = ["S101", "S105", "S106", "S108", "S310", "S603", "PLR0913", "D101", "D103", "T201"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12

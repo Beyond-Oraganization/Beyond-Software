@@ -1,0 +1,14 @@
+/* The two :root blocks of the Beyondia website (beyondia.css), copied verbatim, as in Beyond Sales (design/site-tokens.css).
+   When the website palette changes, copy them again in both programs. */
+:root{
+  --f-d:'Archivo Black','Arial Black',Impact,sans-serif;--f-t:'IBM Plex Mono','Courier New',monospace;--f-r:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;--ease:cubic-bezier(.16,1,.3,1);
+  color-scheme:light;
+  --c-bg:#FCBF49;--c-alt:#FDC964;--c-fg:#003049;--c-mute:#1F4A60;--c-line:rgba(0,48,73,.35);
+  --d-bg:#003049;--d-fg:#FCBF49;--d-mute:#F3C260;--d-line:rgba(252,191,73,.35);--d-lead:#F6D58E;
+  --accent:#D62828;--accent-ink:#FFFFFF;--band:#F77F00;--band-ink:#003049;--progress:#D62828;--outer:#003049
+}
+:root[data-theme="light"]{
+  --c-bg:#FCF5ED;--c-alt:#F9E3D2;--c-fg:#1F1717;--c-mute:#5A4646;--c-line:rgba(31,23,23,.35);
+  --d-bg:#F4BF96;--d-fg:#1F1717;--d-mute:#4A3838;--d-line:rgba(31,23,23,.35);--d-lead:#3B2B2B;
+  --accent:#A8394A;--accent-ink:#FFFFFF;--band:#CE5A67;--band-ink:#1F1717;--progress:#CE5A67;--outer:#F4BF96
+}

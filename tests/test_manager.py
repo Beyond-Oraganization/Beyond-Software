@@ -61,6 +61,16 @@ class InstallTests(HubCase):
         self.assertEqual((saved.version, saved.versions, saved.data_dir), ("1.0.0", ["1.0.0"], self.data_dir))
         self.assertEqual(os.listdir(self.hub.folders.downloads), [])  # the archive does not stay around
 
+    def test_progress_is_reported_phase_by_phase(self):
+        self.publish("1.0.0")
+        seen = []
+        self.hub.d.report = lambda phase, done, total: seen.append((phase, done, total))
+        self.hub.install("beyond-sales")
+        size = self.releases[0]["packages"]["macos-arm64"]["size"]
+        self.assertEqual(seen[0], ("download", 0, size))
+        self.assertIn(("download", size, size), seen)
+        self.assertEqual([phase for phase, _, _ in seen if phase != "download"], ["unpack", "setup", "open"])
+
     def test_a_failed_setup_leaves_nothing_installed(self):
         self.publish("1.0.0")
         self.hooks.fail.add(("setup", "1.0.0"))
@@ -252,6 +262,13 @@ class PackageAndHookTests(unittest.TestCase):
         self.assertNotIn("shell", seen)
         self.assertEqual((result.ok, len(result.output.splitlines())), (True, hooks.OUTPUT_LINES))
         self.assertEqual(hooks.expand(["{python.__class__}", "{data_dir}/x"], {"{data_dir}": "/d"}), ["{python.__class__}", "/d/x"])
+
+    def test_hook_output_keeps_its_column_alignment(self):
+        from types import SimpleNamespace
+        manifest = SimpleNamespace(python="python/bin/python3", hooks={"doctor": ["{python}"]}, env={})
+        result = hooks.run_hook(manifest, "doctor", "/pkg", "/d",
+                                run=lambda argv, **kw: SimpleNamespace(returncode=0, stdout="\n  OK  one\n  OK  two\n\n", stderr=""))
+        self.assertEqual(result.output, "  OK  one\n  OK  two")
 
 
 if __name__ == "__main__":

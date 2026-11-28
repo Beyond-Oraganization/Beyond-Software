@@ -70,5 +70,6 @@ def run_hook(manifest: Manifest, hook: str, package_dir: str, data_dir: str, *ex
         return HookResult(hook, -1, f"{hook} did not finish within {HOOK_TIMEOUT // 60} minutes.")
     except OSError as exc:
         return HookResult(hook, -1, f"{hook} could not start: {exc}")
-    output = "\n".join(((done.stdout or "") + (done.stderr or "")).strip().splitlines()[-OUTPUT_LINES:])
+    lines = ((done.stdout or "") + (done.stderr or "")).rstrip().splitlines()
+    output = "\n".join(lines[-OUTPUT_LINES:]).strip("\n")  # keep the first line's indentation (aligned columns)
     return HookResult(hook, done.returncode, output)

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond Software</title>
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/hub.css">
+  <script src="/assets/hub.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="mark">Beyond</span> Software <span class="ver" id="hubVersion"></span></div>
+    <div class="bar-actions">
+      <button type="button" class="btn ghost" id="refreshBtn">Check for updates</button>
+      <button type="button" class="btn ghost" id="themeBtn" aria-label="Switch theme">Light</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="lead">Install, update and open Beyond products. Every package is checked against a signed catalog before
+      anything runs, and a product's data stays on this computer when you remove it, unless you choose otherwise.</p>
+
+    <div class="notice is-hidden" id="notice" role="status"></div>
+
+    <section class="job is-hidden" id="job" aria-live="polite">
+      <div class="job-head"><strong id="jobTitle"></strong><span id="jobPhase"></span></div>
+      <div class="progress" id="jobBarWrap"><div class="progress-bar" id="jobBar"></div></div>
+      <pre class="job-message is-hidden" id="jobMessage"></pre>
+    </section>
+
+    <section class="cards" id="cards" aria-label="Products"></section>
+    <p class="empty is-hidden" id="empty">No products to show yet.</p>
+  </main>
+
+  <footer class="foot">
+    <label class="check"><input type="checkbox" id="autoCheck"> Check for updates when this window opens</label>
+    <span id="platform"></span>
+  </footer>
+
+  <dialog class="sheet" id="removeDlg" aria-labelledby="removeTitle">
+    <form method="dialog" id="removeForm">
+      <h2 id="removeTitle">Remove <span id="removeName"></span></h2>
+      <p>The program is stopped and removed. Its start-after-sign-in entries go too.</p>
+      <label class="check"><input type="checkbox" id="removeData"> Also delete all its data: database, settings and backups</label>
+      <p class="path">Data folder: <code id="removeDir"></code></p>
+      <div class="confirm is-hidden" id="removeConfirmWrap">
+        <label for="removeConfirm">This cannot be undone. Type <code id="removeId"></code> to confirm:</label>
+        <input type="text" id="removeConfirm" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="removeCancel">Cancel</button>
+        <button type="submit" class="btn danger" id="removeOk">Remove</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

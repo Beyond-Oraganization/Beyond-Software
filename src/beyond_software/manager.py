@@ -38,6 +38,7 @@ class HubDeps:
     run_hook: Callable[..., HookResult] = hooks.run_hook
     data_dir: Callable[[str], str] = platforms.product_data_dir
     point_current: Callable[[str, str], None] = state.point_current
+    report: Callable[[str, int, int], None] = field(default=lambda phase, done, total: None)  # phase, bytes done, total
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ class Hub:
         return os.path.join(folder, tops[0])
 
     def _hook(self, manifest: Manifest, version: str, hook: str, *extra: str) -> HookResult:
+        self.d.report(hook, 0, 0)
         return self.d.run_hook(manifest, hook, self._package_dir(manifest.id, version),
                                self.d.data_dir(manifest.data_dir_name), *extra)
 
@@ -109,8 +111,11 @@ class Hub:
         target = self.folders.version(product_id, version)
         if os.path.isdir(target):
             return  # already on the disk (an earlier attempt); its manifest is checked again below
+        package = release.packages[str(self.d.platform)]
         with tempfile.TemporaryDirectory(dir=self._ensure(self.folders.downloads)) as tmp:
-            archive = self.d.download(release.packages[str(self.d.platform)], tmp)
+            self.d.report("download", 0, package.size)
+            archive = self.d.download(package, tmp, progress=lambda done, total: self.d.report("download", done, total))
+            self.d.report("unpack", 0, 0)
             staging = target + ".unpacking"
             packages.unpack(archive, staging)
             os.replace(staging, target)
