@@ -78,7 +78,8 @@ jobs:
         run: |
           choco install innosetup --no-progress -y
           version="$(uv run python -c 'from release.build import version; print(version())')"
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$version" release/windows/beyond-software.iss
+          # Git Bash would turn "/DAppVersion=…" into a path; MSYS_NO_PATHCONV keeps the option as it is
+          MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$version" release/windows/beyond-software.iss
       - name: Install silently, try it, remove it
         run: |
           version="$(uv run python -c 'from release.build import version; print(version())')"
