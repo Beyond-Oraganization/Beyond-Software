@@ -1,0 +1,13 @@
+# The hub's own Python: python-build-standalone release 20261110, CPython 3.13.18 (the same pins as Beyond Sales'
+# distribution/sources.toml). release/build.py downloads each file once into its cache and refuses a checksum mismatch.
+
+[python]
+version = "3.13.18"
+
+[python.macos-arm64]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.13.18+20261110-aarch64-apple-darwin-install_only.tar.gz"
+sha256 = "1afd3983237c2a10277345f235be730e9cb49a123e0574ed252dbf3a841a24e4"
+
+[python.windows-x64]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.13.18+20261110-x86_64-pc-windows-msvc-install_only.tar.gz"
+sha256 = "7e93813bd362c6413f30788b248590e2f169df2d17dcac81aafbcc7a6eeb542c"
