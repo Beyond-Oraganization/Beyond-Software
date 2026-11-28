@@ -1,8 +1,8 @@
 /*
  * Beyond Software launcher: the program the app icon (macOS) and the Start menu entry (Windows) start.
  *
- * It picks the hub version to run and starts that version's own Python with `-I -m beyond_software`, passing its
- * arguments on. The hub updates itself by unpacking a new version into <hub folder>/hub/<version>/ and naming it in
+ * It picks the hub version to run and starts that version's own Python with `-I -B -m beyond_software`, passing its
+ * arguments on (-B: never write bytecode into the signed app; the build ships it precompiled). The hub updates itself by unpacking a new version into <hub folder>/hub/<version>/ and naming it in
  * hub/current.txt, so this launcher, and on macOS the signed app around it, never change on an update.
  *
  *   macOS:   the newer of the version inside the app (Contents/Resources/hub, its VERSION file) and the one named in
@@ -71,7 +71,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
         MessageBoxW(NULL, L"Beyond Software is not installed correctly. Please install it again.", L"Beyond Software", MB_ICONERROR);
         return 1;
     }
-    _snwprintf(command, 32768, L"\"%ls\" -I -m beyond_software %ls", python, args ? args : L"");
+    _snwprintf(command, 32768, L"\"%ls\" -I -B -m beyond_software %ls", python, args ? args : L"");
     ZeroMemory(&startup, sizeof startup);
     startup.cb = sizeof startup;
     if (!CreateProcessW(python, command, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process)) return 1;
@@ -119,13 +119,14 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Beyond Software is not installed correctly (no %s). Please install it again.\n", python);
         return 1;
     }
-    child = calloc((size_t)argc + 4, sizeof *child);
+    child = calloc((size_t)argc + 5, sizeof *child);
     if (child == NULL) return 1;
     child[0] = python;
     child[1] = "-I";
-    child[2] = "-m";
-    child[3] = "beyond_software";
-    for (i = 1; i < argc; i++) child[i + 3] = argv[i];
+    child[2] = "-B";  /* never write bytecode into the app: it would break the app's signature */
+    child[3] = "-m";
+    child[4] = "beyond_software";
+    for (i = 1; i < argc; i++) child[i + 4] = argv[i];
     execv(python, child);
     perror("Beyond Software");
     return 1;

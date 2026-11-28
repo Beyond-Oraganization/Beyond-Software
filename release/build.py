@@ -130,7 +130,19 @@ def build_payload(platform: str, release_version: str, stage: str, cache: str) -
         json.dump(hub_manifest(release_version, platform), handle, indent=2)
     with open(os.path.join(payload, "VERSION"), "w", encoding="ascii") as handle:
         handle.write(release_version + "\n")
+    precompile(payload, windows)
     return payload
+
+
+def precompile(payload: str, windows: bool, run: Callable = subprocess.run) -> None:
+    """Bytecode for the hub and its libraries, made by the payload's own Python when it can run here: the launcher
+    starts Python with -B (nothing written into the signed app later), so the bytecode has to ship in the package."""
+    python = os.path.join(payload, "python", "python.exe" if windows else "bin/python3")
+    if windows != (sys.platform == "win32"):
+        print("  NOTE: bytecode is compiled only when building on the target system")
+        return
+    run([python, "-I", "-m", "compileall", "-q", "-j", "0", os.path.join(payload, "app", "src"),
+         site_packages(payload, windows)], check=True)
 
 
 def update_archive(payload: str, out: str, windows: bool) -> str:

@@ -138,10 +138,14 @@ def _download(url: str, opener: Callable, limit: int) -> bytes:
 
 def fetch(url: str = CATALOG_URL, public_key: str | None = None,
           opener: Callable = urllib.request.urlopen) -> Catalog:
-    """Downloads `catalog.json` and its `.sig`, checks the signature, then parses. Sends nothing about the user."""
+    """Downloads `catalog.json` and its `.sig`, checks the signature, then parses. Sends nothing about the user, and
+    without a built-in key it does not even ask (nothing it fetched could be trusted)."""
+    key = PUBLIC_KEY if public_key is None else public_key
+    if not key:
+        raise CatalogError("This hub has no catalog key built in, so it cannot trust any catalog.")
     data = _download(url, opener, MAX_CATALOG_BYTES)
     signature = _download(url + ".sig", opener, 4096)
-    verify_signature(data, signature, PUBLIC_KEY if public_key is None else public_key)
+    verify_signature(data, signature, key)
     return parse(data)
 
 

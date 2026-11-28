@@ -39,9 +39,11 @@ class SignatureTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "no catalog key"):
             self.fetch(public="")
 
-    def test_the_built_in_key_is_empty_until_it_is_set_so_nothing_is_trusted(self):
+    def test_the_built_in_key_is_empty_until_it_is_set_so_nothing_is_trusted_or_even_fetched(self):
+        web = FakeWeb({URL: self.data, URL + ".sig": sign(self.key, self.data)})
         with self.assertRaisesRegex(CatalogError, "no catalog key"):
-            catalog.fetch(URL, opener=FakeWeb({URL: self.data, URL + ".sig": sign(self.key, self.data)}))
+            catalog.fetch(URL, opener=web)
+        self.assertEqual(web.requests, [])
 
     def test_an_unreachable_or_oversized_catalog_is_a_clear_error(self):
         with self.assertRaisesRegex(CatalogError, "Could not reach"):
