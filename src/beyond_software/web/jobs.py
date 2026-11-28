@@ -11,12 +11,14 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
+from beyond_software import selfupdate
 from beyond_software.catalog import CatalogError
 from beyond_software.manager import Hub, HubError
 from beyond_software.packages import PackageError
 from beyond_software.state import LockedError
+from beyond_software.versions import format_version
 
-ACTIONS = ("install", "update", "open", "uninstall", "doctor")
+ACTIONS = ("install", "update", "open", "uninstall", "doctor", "update-hub")
 JOB_ERRORS = (HubError, CatalogError, PackageError, LockedError, OSError)
 _ids = itertools.count(1)
 
@@ -48,6 +50,7 @@ class Jobs:
     def __init__(self, hub: Hub, start: Callable[[Callable[[], None]], None] | None = None):
         self.hub = hub
         self.current: Job | None = None
+        self.restart_after: float | None = None  # when a hub update finished: the window then closes itself
         self._lock = threading.Lock()
         self._start = start or (lambda work: threading.Thread(target=work, name="hub-job", daemon=True).start())
         hub.d.report = self._report
@@ -72,12 +75,21 @@ class Jobs:
         try:
             message = self._call(job, delete_data)
             self._finish(job, "done", message)
+            if job.action == "update-hub" and self._hub_switched():
+                self.restart_after = time.monotonic()
         except JOB_ERRORS as exc:
             self._finish(job, "failed", str(exc))
         except Exception as exc:  # noqa: BLE001 — a thread boundary: the page must see the failure, not a hung job
             self._finish(job, "failed", f"Unexpected error: {type(exc).__name__}: {exc}")
 
+    def _hub_switched(self) -> bool:
+        """Whether the launcher will now start another hub version than this one."""
+        named = selfupdate.read_current(self.hub.folders)
+        return named is not None and named != format_version(self.hub.d.hub_version)
+
     def _call(self, job: Job, delete_data: bool) -> str:
+        if job.action == "update-hub":
+            return self.hub.update_self()
         if job.action == "install":
             return self.hub.install(job.product)
         if job.action == "update":

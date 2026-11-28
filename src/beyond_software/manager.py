@@ -14,7 +14,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from beyond_software import __version__, catalog, hooks, packages, platforms, state
+from beyond_software import __version__, catalog, hooks, packages, platforms, selfupdate, state
 from beyond_software.catalog import Catalog, CatalogError, Product, Release
 from beyond_software.hooks import HookResult
 from beyond_software.packages import Manifest, PackageError
@@ -68,9 +68,38 @@ class Hub:
 
     def offers(self) -> list[Offer]:
         """Every product in the catalog, with what is installed (`CatalogError` when the catalog cannot be trusted)."""
-        found, current = self.d.fetch_catalog(), self.saved_state()
+        return self.offers_from(self.d.fetch_catalog())
+
+    def offers_from(self, found: Catalog) -> list[Offer]:
+        """The offers of an already fetched catalog (the window reads the hub update from the same fetch)."""
+        current = self.saved_state()
         return [Offer(product, self._release(product), current.products[pid].version if pid in current.products else None)
-                for pid, product in sorted(found.products.items())]
+                for pid, product in sorted(found.products.items()) if pid != selfupdate.HUB_ID]
+
+    def hub_update(self) -> Release | None:
+        """A newer Beyond Software for this computer, or None (`CatalogError` when the catalog cannot be trusted)."""
+        return selfupdate.available(self.d.fetch_catalog(), self.d.platform, self.d.hub_version)
+
+    def update_self(self) -> str:
+        """Installs the newer Beyond Software next to this one; it starts with the next launch."""
+        with state.OperationLock(self.folders.lock):
+            release = self.hub_update()
+            if release is None or not self.d.platform:
+                return f"Beyond Software {format_version(self.d.hub_version)} is up to date."
+            self.d.report("download", 0, release.packages[self.d.platform].size)
+            version = selfupdate.apply(release, self.folders, self.d.platform, self.d.hub_version, self.d.download,
+                                       progress=lambda done, total: self.d.report("download", done, total))
+            return f"Beyond Software is updated to {version}. Close this window and open Beyond Software again."
+
+    def uninstall_all(self, *, delete_data: bool = False) -> tuple[list[str], list[str]]:
+        """Removes every installed product (the Windows uninstaller runs this first). Returns (done, failed) messages."""
+        done, failed = [], []
+        for product_id in sorted(self.saved_state().products):
+            try:
+                done.append(self.uninstall(product_id, delete_data=delete_data))
+            except (HubError, PackageError, OSError) as exc:
+                failed.append(f"{product_id}: {exc}")
+        return done, failed
 
     def _release(self, product: Product) -> Release | None:
         return catalog.pick_release(product, self.d.platform, self.d.hub_version) if self.d.platform else None
@@ -97,6 +126,8 @@ class Hub:
         if not self.d.platform:
             raise HubError("There are no Beyond packages for this computer (Apple silicon Macs and 64-bit Windows only).")
         try:
+            if product_id == selfupdate.HUB_ID:
+                raise KeyError(product_id)  # the hub updates itself through update_self, never as a product
             product = self.d.fetch_catalog().products[product_id]
         except KeyError:
             raise HubError(f"{product_id} is not in the product catalog.") from None

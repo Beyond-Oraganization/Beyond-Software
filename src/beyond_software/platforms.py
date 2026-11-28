@@ -40,6 +40,11 @@ class Folders:
         return os.path.join(self.root, "logs")
 
     @property
+    def hub(self) -> str:
+        """The hub's own versions and `current.txt` (what the launcher starts)."""
+        return os.path.join(self.root, "hub")
+
+    @property
     def state(self) -> str:
         return os.path.join(self.root, "state.json")
 

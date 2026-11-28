@@ -39,6 +39,7 @@ code,pre{font-family:var(--f-t);font-size:.9em}
 .notice{border:var(--rule) solid var(--warn);background:var(--warn-tint);color:var(--warn);padding:12px 16px;margin:0 0 20px}
 .notice.is-error{border-color:var(--danger);background:var(--danger-tint);color:var(--danger)}
 
+.hub-update{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border:var(--rule) solid var(--c-fg);background:var(--paper);padding:12px 16px;margin:0 0 20px}
 .job{border:var(--rule) solid var(--c-fg);background:var(--paper);padding:16px;margin:0 0 24px}
 .job-head{display:flex;justify-content:space-between;gap:12px;font-size:15px}
 .job-head span{font:13px var(--f-t);color:var(--grey-6)}

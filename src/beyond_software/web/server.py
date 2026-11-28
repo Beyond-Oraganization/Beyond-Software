@@ -70,10 +70,14 @@ def running_window(hub: Hub, opener: Callable = urllib.request.urlopen) -> str |
         return None
 
 
+RESTART_GRACE = 5.0  # after a hub update the page has this long to show the message, then the old hub ends
+
+
 def _watch(server: WindowServer, jobs: Jobs, idle: float) -> None:
     while True:
         time.sleep(WATCH_SECONDS)
-        if server.app.idle_for() > idle and not jobs.running():
+        updated = jobs.restart_after is not None and time.monotonic() - jobs.restart_after > RESTART_GRACE
+        if updated or (server.app.idle_for() > idle and not jobs.running()):
             server.shutdown()
             return
 

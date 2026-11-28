@@ -4,7 +4,8 @@
 const el = (id) => document.getElementById(id);
 const PHASES = {download: 'Downloading', unpack: 'Unpacking', setup: 'Setting up', open: 'Opening', stop: 'Stopping',
   backup: 'Backing up', uninstall: 'Removing', doctor: 'Checking'};
-const VERBS = {install: 'Installing', update: 'Updating', open: 'Opening', uninstall: 'Removing', doctor: 'Checking'};
+const VERBS = {install: 'Installing', update: 'Updating', open: 'Opening', uninstall: 'Removing', doctor: 'Checking',
+  'update-hub': 'Updating'};
 let STATE = null;
 let lastFinished = null;
 let removing = null;
@@ -54,6 +55,9 @@ async function load(refresh) {
   el('autoCheck').checked = data.check_updates;
   el('platform').textContent = data.platform ? 'This computer: ' + data.platform : 'There are no Beyond packages for this computer.';
   notice(data.catalog_error ? data.catalog_error + ' Installed products still open and can be removed.' : '', false);
+  el('hubUpdateText').textContent = data.hub_update ? 'Beyond Software ' + data.hub_update + ' is available.' : '';
+  el('hubUpdate').classList.toggle('is-hidden', !data.hub_update);
+  el('hubUpdateBtn').disabled = isBusy();
   renderCards();
   renderJob(data.job);
 }
@@ -125,6 +129,7 @@ function renderCards() {
 // ---- operations and their progress ------------------------------------------------------------------------------------
 
 function productName(id) {
+  if (id === 'beyond-software') return 'Beyond Software';
   const found = STATE && STATE.products.find((product) => product.id === id);
   return found ? found.name : id;
 }
@@ -206,6 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(theme);
   el('themeBtn').addEventListener('click', toggleTheme);
   el('refreshBtn').addEventListener('click', () => load(true));
+  el('hubUpdateBtn').addEventListener('click', () => start('update-hub', 'beyond-software'));
   el('autoCheck').addEventListener('change', (event) => api('/api/settings', {check_updates: event.target.checked}));
   el('removeData').addEventListener('change', updateRemove);
   el('removeConfirm').addEventListener('input', updateRemove);

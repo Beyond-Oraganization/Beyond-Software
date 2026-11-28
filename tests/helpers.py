@@ -97,3 +97,25 @@ def write(path: str, text: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
+
+
+def hub_package_bytes(version: str, platform: str = "macos-arm64", **changes: object) -> bytes:
+    """A Beyond Software package: hub.json, VERSION and an interpreter in one top folder."""
+    top = f"beyond-software-{version}-{platform}"
+    manifest = {"schema": 1, "id": "beyond-software", "version": version, "platform": platform, **changes}
+    python = "python/python.exe" if platform == "windows-x64" else "python/bin/python3"
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as bundle:
+        for name, content in ((f"{top}/hub.json", json.dumps(manifest).encode()), (f"{top}/VERSION", f"{version}\n".encode()),
+                              (f"{top}/{python}", b"#!/bin/sh\n")):
+            info = tarfile.TarInfo(name)
+            info.size, info.mode = len(content), 0o755
+            bundle.addfile(info, io.BytesIO(content))
+    return buffer.getvalue()
+
+
+def catalog_with_hub(product_releases: list, hub_releases: list) -> bytes:
+    """A catalog listing Beyond Sales and Beyond Software's own releases."""
+    return json.dumps({"schema": 1, "generated": "2026-11-28T10:00:00Z", "products": {
+        "beyond-sales": {"name": "Beyond Sales", "description": "B2B outreach", "releases": product_releases},
+        "beyond-software": {"name": "Beyond Software", "description": "The hub", "releases": hub_releases}}}).encode()

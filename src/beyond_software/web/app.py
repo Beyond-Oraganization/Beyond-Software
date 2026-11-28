@@ -14,8 +14,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from beyond_software import __version__
-from beyond_software.catalog import CatalogError
+from beyond_software import __version__, selfupdate
+from beyond_software.catalog import CatalogError, Release
 from beyond_software.manager import Hub, Offer
 from beyond_software.state import save_state
 from beyond_software.versions import format_version
@@ -80,6 +80,7 @@ class HubApp:
         self.assets = asset_names()
         self.last_seen = clock()
         self._catalog: tuple[float, list[Offer] | None, str] = (-CATALOG_TTL, None, "")
+        self._hub_release: Release | None = None
 
     def dispatch(self, method: str, path: str, headers: dict, body: bytes) -> Response:
         self.last_seen = self.clock()
@@ -135,7 +136,9 @@ class HubApp:
         fetched_at, offers, problem = self._catalog
         if refresh or (automatic and self.clock() - fetched_at >= CATALOG_TTL):
             try:
-                offers, problem = self.hub.offers(), ""
+                found = self.hub.d.fetch_catalog()
+                offers, problem = self.hub.offers_from(found), ""
+                self._hub_release = selfupdate.available(found, self.hub.d.platform, self.hub.d.hub_version)
             except CatalogError as exc:
                 offers, problem = None, str(exc)
             self._catalog = (self.clock(), offers, problem)
@@ -151,11 +154,14 @@ class HubApp:
             products = [{"id": pid, "name": item.name or pid, "description": "", "installed": item.version, "newest": None,
                          "update_available": False, "last_error": item.last_error, "data_dir": item.data_dir}
                         for pid, item in sorted(saved.products.items())]
-        return {"hub_version": __version__, "platform": self.hub.d.platform, "products": products,
+        hub_update = format_version(self._hub_release.version) if self._hub_release else None
+        return {"hub_version": __version__, "platform": self.hub.d.platform, "products": products, "hub_update": hub_update,
                 "catalog_error": problem, "check_updates": saved.check_updates, "job": self.jobs.snapshot()}
 
     def action(self, data: dict) -> Response:
         action, product = data.get("action"), data.get("product")
+        if action == "update-hub":
+            product = selfupdate.HUB_ID
         if action not in ACTIONS or not isinstance(product, str) or not product:
             return error(400, f"action must be one of {', '.join(ACTIONS)}, with a product.")
         delete_data = data.get("delete_data") is True

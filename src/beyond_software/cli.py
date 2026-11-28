@@ -61,6 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
     for name, text in (("install", "Install the newest version."), ("update", "Update to the newest version."),
                        ("open", "Open the product."), ("doctor", "The product's own checks.")):
         sub.add_parser(name, help=text).add_argument("product")
+    sub.add_parser("update-self", help="Install a newer Beyond Software (used from the next start).")
+    everything = sub.add_parser("uninstall-all", help="Remove every installed product (the Windows uninstaller runs this).")
+    everything.add_argument("--delete-data", action="store_true", help="Also delete their data folders.")
     remove = sub.add_parser("uninstall", help="Remove the product (its data stays unless --delete-data).")
     remove.add_argument("product")
     remove.add_argument("--delete-data", action="store_true", help="Also delete the product's data folder (asks first).")
@@ -87,6 +90,14 @@ def main(argv: list | None = None, hub: Hub | None = None) -> int:
             return 0
         if args.command == "uninstall":
             return cmd_uninstall(hub, args)
+        if args.command == "update-self":
+            print(hub.update_self())
+            return 0
+        if args.command == "uninstall-all":
+            done, failed = hub.uninstall_all(delete_data=args.delete_data)
+            for line in done + [f"FAILED {line}" for line in failed]:
+                print(line)
+            return 1 if failed else 0
         return cmd_hook(hub, args)
     except ERRORS as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
