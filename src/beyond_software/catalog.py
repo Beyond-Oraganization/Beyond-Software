@@ -22,9 +22,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from beyond_software.versions import Version, parse_version
 
 CATALOG_URL = "https://github.com/Beyond-Oraganization/Beyond-Software/releases/download/catalog/catalog.json"
-# The public half of the key made by `python -m distribution.publish keygen` in beyond-sales. Until it is set, the hub
-# refuses every catalog (it would rather install nothing than something it cannot verify).
-PUBLIC_KEY = ""
+# The public half of the catalog key (made 2026-11-28 with `python -m distribution.publish keygen` in beyond-sales; the
+# private half exists only as the CATALOG_SIGNING_KEY secret of the release workflows). An empty key refuses every catalog.
+PUBLIC_KEY = "MzmJgJ11n0p+1Bgvm9nwJv8Tmo16uY/fNkIwQkc3Ed0="
 MAX_CATALOG_BYTES = 2 * 1024 * 1024
 _ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 _SHA_RE = re.compile(r"[0-9a-f]{64}")
