@@ -5,7 +5,12 @@ name: Release Beyond Software
 # By hand it builds and tries them; it publishes only when "publish" is ticked.
 #
 # Secrets: CATALOG_SIGNING_KEY (the same catalog key as the products). Without it the files stay as artifacts.
-# Not yet: a Developer ID to sign and notarize the Mac app, and a code signing certificate for Windows.
+# Apple Developer ID (optional; with it macOS opens the app without any warning). All five, or the app stays ad hoc signed:
+#   MACOS_CERTIFICATE           the "Developer ID Application" certificate with its key, exported as .p12, Base64-encoded
+#   MACOS_CERTIFICATE_PASSWORD  the .p12 password
+#   APPLE_ID, APPLE_TEAM_ID     the Apple account and team that notarize
+#   APPLE_APP_PASSWORD          an app-specific password of that account (appleid.apple.com → Sign-In and Security)
+# Not yet: a code signing certificate for Windows.
 
 on:
   push:
@@ -23,6 +28,8 @@ permissions:
 jobs:
   macos:
     runs-on: macos-15
+    env:
+      SIGNED: ${{ secrets.MACOS_CERTIFICATE != '' && secrets.APPLE_APP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -35,8 +42,38 @@ jobs:
       - name: The tag matches the version in pyproject.toml
         if: startsWith(github.ref, 'refs/tags/hub-v')
         run: test "hub-v$(uv run python -c 'from release.build import version; print(version())')" = "$GITHUB_REF_NAME"
+      - name: Import the Developer ID certificate into a temporary keychain
+        if: env.SIGNED == 'true'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/build.keychain-db"
+          password="$(openssl rand -hex 16)"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/developer-id.p12"
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ { print $2; exit }')"
+          test -n "$identity"
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
       - name: Build the app, the DMG and the self-update archive
-        run: uv run python -m release.build --platform macos-arm64
+        run: uv run python -m release.build --platform macos-arm64 ${SIGN_IDENTITY:+--sign "$SIGN_IDENTITY"}
+      - name: Notarize and staple the DMG (macOS then opens it without a warning)
+        if: env.SIGNED == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          xcrun notarytool submit "dist/Beyond Software.dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "dist/Beyond Software.dmg"
+          spctl --assess --type open --context context:primary-signature -v "dist/Beyond Software.dmg"
       - name: Try the app (version, window, signature intact after running)
         run: |
           app="dist/Beyond Software.app/Contents/MacOS/beyond-software"
@@ -127,4 +164,8 @@ jobs:
             exit 0
           fi
           version="$(uv run python -c 'from release.build import version; print(version())')"
+          # The files keep GitHub's names (spaces become dots), so the install command and the checksums agree with them.
+          for file in dist/*\ *; do [ -e "$file" ] && mv "$file" "${file// /.}"; done
+          cp release/macos/install.sh dist/install.sh
+          (cd dist && sha256sum -- * > SHA256SUMS)
           uv run python -m release.publish dist/* --version "$version"

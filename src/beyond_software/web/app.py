@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -113,7 +114,8 @@ class HubApp:
         if method == "GET" and path == "/api/state":
             return json_response(200, self.state(refresh="refresh=1" in full))
         if method == "GET" and path == "/api/job":
-            return json_response(200, {"job": self.jobs.snapshot()})
+            # `executable` says which installed copy answers, so a start of another copy never reuses this window
+            return json_response(200, {"job": self.jobs.snapshot(), "executable": sys.executable})
         if method == "POST" and path in ("/api/action", "/api/settings"):
             try:
                 data = json.loads(body.decode("utf-8") or "{}")

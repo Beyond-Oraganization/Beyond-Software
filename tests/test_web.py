@@ -200,6 +200,7 @@ class ServerTests(WebCase):
             opener(request, timeout=5)
         self.assertEqual(ctx.exception.code, 415)
         self.assertEqual(web_server.run_window(self.hub, open_browser=False), address)  # a second start reuses it
+        self.assertIsNone(web_server.running_window(self.hub, executable="/other/copy/python3"))  # another copy does not
         thread.join(timeout=10)
         self.assertFalse(thread.is_alive())  # ended by itself after the idle time
         self.assertIsNone(web_server.running_window(self.hub))

@@ -16,9 +16,19 @@ It runs per user, without administrator rights, on **Apple silicon Macs** (`maco
 
 ## Installing
 
-- **macOS:** open `Beyond Software.dmg` and drag Beyond Software to Applications. Until the app is signed with a
+- **macOS (Apple silicon), without any security prompt:** paste this into Terminal:
+
+  ```bash
+  curl -fsSL https://github.com/Beyond-Oraganization/Beyond-Software/releases/latest/download/install.sh | sh
+  ```
+
+  It downloads the DMG with curl (files downloaded that way are not marked as coming from the internet, so macOS does
+  not stop the app), checks it against the release's `SHA256SUMS`, copies the app to Applications (or `~/Applications`)
+  and opens it; no administrator password (`release/macos/install.sh`).
+- **macOS, by hand:** open `Beyond.Software.dmg` and drag Beyond Software to Applications. Until the app is signed with a
   Developer ID and notarized, macOS refuses to open it the first time: open it once from System Settings → Privacy &
-  Security → Open Anyway.
+  Security → Open Anyway. With the five Apple secrets described in `.github/workflows/release.yml`, releases are signed,
+  notarized and stapled automatically, and this prompt disappears.
 - **Windows:** run `Beyond Software Setup.exe`. It installs for you only, without administrator rights, into
   `%LOCALAPPDATA%\Programs\Beyond Software`, and adds Beyond Software to the Start menu. Until the installer is signed,
   SmartScreen warns about it: More info → Run anyway. To remove it, use Settings → Apps; it first removes the products

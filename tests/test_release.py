@@ -113,3 +113,18 @@ class AddProductTests(unittest.TestCase):
         self.assertEqual(sorted(found.products), ["beyond-sales", "beyond-software"])  # the hub's entry stays
         self.assertEqual(catalog.pick_release(found.products["beyond-sales"], "windows-x64", parse_version("0.1.0")).version,
                          (0, 1, 0))
+
+
+class MacInstallTests(unittest.TestCase):
+    def test_the_install_command_checks_the_download_and_needs_no_administrator(self):
+        script = read("release", "macos", "install.sh")
+        self.assertIn('[ "$expected" != "$actual" ]', script)  # refuses a download that does not match SHA256SUMS
+        self.assertIn('DMG="Beyond.Software.dmg"', script)  # GitHub's name for "Beyond Software.dmg"
+        self.assertNotIn("sudo", script)
+        self.assertIn("releases/latest/download", script)
+
+    def test_the_release_publishes_the_install_command_and_its_checksums(self):
+        workflow = read(".github", "workflows", "release.yml")
+        self.assertIn("cp release/macos/install.sh dist/install.sh", workflow)
+        self.assertIn("sha256sum -- * > SHA256SUMS", workflow)
+        self.assertIn("xcrun notarytool submit", workflow)  # with the Developer ID secrets the app is notarized

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 import time
 import urllib.request
@@ -65,16 +66,19 @@ def local_opener() -> Callable:
     return urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
 
-def running_window(hub: Hub, opener: Callable | None = None) -> str | None:
-    """The address of a window that is already running for this user, or None."""
+def running_window(hub: Hub, opener: Callable | None = None, executable: str | None = None) -> str | None:
+    """The address of a window of this same installed copy that is already running, or None. A window of another copy
+    (an older version, a test build) is never reused: it would show that copy's products and keys."""
     opener = opener or local_opener()
     try:
         with open(ui_file(hub), encoding="utf-8") as handle:
             port = int(json.load(handle)["port"])
         with opener(f"http://127.0.0.1:{port}/api/job", timeout=2) as response:
-            return f"http://127.0.0.1:{port}/" if response.status == 200 else None
+            answer = json.loads(response.read().decode("utf-8"))
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    same = isinstance(answer, dict) and answer.get("executable") == (executable or sys.executable)
+    return f"http://127.0.0.1:{port}/" if same else None
 
 
 RESTART_GRACE = 5.0  # after a hub update the page has this long to show the message, then the old hub ends

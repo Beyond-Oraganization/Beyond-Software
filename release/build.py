@@ -181,7 +181,8 @@ def make_app(payload: str, release_version: str, out: str, run: Callable = subpr
 def sign_app(app: str, identity: str, run: Callable = subprocess.run) -> None:
     """Ad hoc (`-`) or Developer ID signature for every program inside, then the app (deep signing is not enough
     for notarization, so the inner files go first)."""
-    options = ["--options", "runtime", "--timestamp"] if identity != "-" else []
+    entitlements = os.path.join(RELEASE, "macos", "entitlements.plist")
+    options = ["--options", "runtime", "--timestamp", "--entitlements", entitlements] if identity != "-" else []
     for folder, _, files in os.walk(app):
         for name in files:
             path = os.path.join(folder, name)
