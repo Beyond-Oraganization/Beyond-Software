@@ -36,7 +36,7 @@ if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
     exit 1
 fi
 
-mounted="$(hdiutil attach -nobrowse -readonly "$work/$DMG" | tail -1 | cut -f3)"
+mounted="$(hdiutil attach -nobrowse -readonly "$work/$DMG" 2>/dev/null | tail -1 | cut -f3)"
 target="${BEYOND_SOFTWARE_TARGET:-/Applications}"  # the variable is for trying the script without touching Applications
 if [ ! -w "$target" ]; then
     target="$HOME/Applications"
