@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "beyond-software"
-version = "0.1.0"
+version = "0.1.1"
 description = "Beyond Software: installs, updates and removes Beyond products (Beyond Sales first)"
 requires-python = ">=3.13"
 dependencies = [

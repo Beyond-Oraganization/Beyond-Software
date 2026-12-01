@@ -12,7 +12,7 @@
 # and opens it. It needs no administrator password and changes nothing else on the Mac.
 set -eu
 
-HUB_TAG="hub-v0.1.0"
+HUB_TAG="hub-v0.1.1"
 BASE="https://github.com/Beyond-Oraganization/Beyond-Software/releases/download/$HUB_TAG"
 DMG="Beyond.Software.dmg"
 APP="Beyond Software.app"
