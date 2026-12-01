@@ -18,6 +18,7 @@ code,pre{font-family:var(--f-t);font-size:.9em}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 24px;background:var(--d-bg);color:var(--d-fg)}
 .brand{font:22px/1 var(--f-d);letter-spacing:.01em}
 .brand .mark{color:var(--d-fg)}
+.brand .logo{vertical-align:-6px;margin-right:8px}
 .ver{font:13px var(--f-t);color:var(--d-mute);margin-left:8px}
 .bar-actions{display:flex;gap:8px}
 

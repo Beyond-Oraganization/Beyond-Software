@@ -5,6 +5,7 @@
   <key>CFBundleName</key><string>Beyond Software</string>
   <key>CFBundleDisplayName</key><string>Beyond Software</string>
   <key>CFBundleIdentifier</key><string>pl.beyondia.software</string>
+  <key>CFBundleIconFile</key><string>BeyondSoftware</string>
   <key>CFBundleExecutable</key><string>beyond-software</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>

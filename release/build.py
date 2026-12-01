@@ -8,7 +8,8 @@ release/sources.toml, checked by SHA-256) with its libraries from uv.lock (built
 built from another system), the hub's code from git (`app/src`, found through `beyond_software.pth`), `hub.json` and
 `VERSION`. The same folder, archived, is what a running hub downloads to update itself.
 
-- macOS: `Beyond Software.app` (the launcher compiled from release/launcher.c, the payload in Contents/Resources/hub),
+- macOS: `Beyond Software.app` (the launcher compiled from release/launcher.c, the payload in Contents/Resources/hub,
+  the icon from release/icon),
   signed ad hoc or with `--sign`, inside `Beyond Software.dmg` next to a link to /Applications.
 - Windows: the payload and the launcher are left in `dist/windows/` for Inno Setup (built on Windows, see the .iss).
 """
@@ -171,6 +172,7 @@ def make_app(payload: str, release_version: str, out: str, run: Callable = subpr
     os.makedirs(os.path.join(contents, "MacOS"))
     compile_launcher(os.path.join(contents, "MacOS", "beyond-software"), run)
     shutil.copytree(payload, os.path.join(contents, "Resources", "hub"), symlinks=True)
+    shutil.copyfile(os.path.join(RELEASE, "icon", "BeyondSoftware.icns"), os.path.join(contents, "Resources", "BeyondSoftware.icns"))
     with open(os.path.join(RELEASE, "macos", "Info.plist"), encoding="utf-8") as handle:
         plist = handle.read().replace("@VERSION@", release_version)
     with open(os.path.join(contents, "Info.plist"), "w", encoding="utf-8") as handle:

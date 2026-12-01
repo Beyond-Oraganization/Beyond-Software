@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import struct
 import tempfile
 import unittest
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from datetime import UTC, datetime
 from beyond_software import catalog, selfupdate
 from beyond_software.versions import parse_version
 from release import build, publish
+from release.icon import make_icons as icons
 from tests.helpers import keypair
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -131,6 +133,37 @@ class AddProductTests(unittest.TestCase):
         self.assertEqual(sorted(found.products), ["beyond-sales", "beyond-software"])  # the hub's entry stays
         self.assertEqual(catalog.pick_release(found.products["beyond-sales"], "windows-x64", parse_version("0.1.0")).version,
                          (0, 1, 0))
+
+
+class IconTests(unittest.TestCase):
+    def test_every_build_uses_the_icon_made_from_the_svg(self):
+        self.assertIn("<key>CFBundleIconFile</key><string>BeyondSoftware</string>", read("release", "macos", "Info.plist"))
+        self.assertIn("BeyondSoftware.icns", read("release", "build.py"))
+        self.assertIn("SetupIconFile=..\\icon\\beyond-software.ico", read("release", "windows", "beyond-software.iss"))
+        self.assertIn('1 ICON "release/icon/beyond-software.ico"', read("release", "windows", "launcher.rc"))
+        self.assertIn("dist/windows/launcher.res", read(".github", "workflows", "release.yml"))
+        self.assertIn('href="/assets/icon.svg"', read("src", "beyond_software", "web", "assets", "index.html"))
+        for name in ("BeyondSoftware.icns", "beyond-software.ico"):
+            self.assertTrue(os.path.getsize(os.path.join(ROOT, "release", "icon", name)) > 1000)
+
+    def test_the_favicon_is_the_same_drawing(self):
+        # icons.py copies it; a changed SVG without a new run would leave the app and the window different
+        self.assertEqual(read("release", "icon", "beyond-software.svg"),
+                         read("src", "beyond_software", "web", "assets", "icon.svg"))
+
+    def test_the_ico_lists_each_png_at_its_offset(self):
+        data = icons.ico_bytes({16: b"\x89PNG-a", 256: b"\x89PNG-bb"})
+        self.assertEqual(struct.unpack("<HHH", data[:6]), (0, 1, 2))
+        first = struct.unpack("<BBBBHHII", data[6:22])
+        second = struct.unpack("<BBBBHHII", data[22:38])
+        self.assertEqual((first[0], first[6], data[first[7]:first[7] + first[6]]), (16, 6, b"\x89PNG-a"))
+        self.assertEqual((second[0], data[second[7]:second[7] + second[6]]), (0, b"\x89PNG-bb"))  # 0 = 256 px
+
+    def test_the_tile_cut_leaves_corners_clear_and_the_middle_whole(self):
+        self.assertEqual(icons.coverage(10, 10, 1.0), 0.0)
+        self.assertEqual(icons.coverage(512, 512, 1.0), 1.0)
+        self.assertEqual(icons.coverage(130, 130, 1.0), 0.0)  # outside the rounded corner
+        self.assertEqual(icons.coverage(512, 100.5, 1.0), 0.5)  # the straight edge is soft
 
 
 class MacInstallTests(unittest.TestCase):

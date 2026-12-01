@@ -1,0 +1,3 @@
+// The launcher's icon (Explorer, the taskbar, Start menu), compiled from the repository root by windres in
+// .github/workflows/release.yml.
+1 ICON "release/icon/beyond-software.ico"

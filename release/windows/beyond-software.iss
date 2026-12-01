@@ -1,6 +1,7 @@
 ; Beyond Software for Windows: Inno Setup 6 script. Built on Windows by .github/workflows/release.yml:
 ;   python -m release.build --platform windows-x64          (dist\windows\hub\<version>\: the hub payload)
-;   gcc -O2 -municode -mwindows -o "dist\windows\Beyond Software.exe" release\launcher.c
+;   windres release\windows\launcher.rc -O coff -o dist\windows\launcher.res      (the icon)
+;   gcc -O2 -municode -mwindows -o "dist\windows\Beyond Software.exe" release\launcher.c dist\windows\launcher.res
 ;   iscc /DAppVersion=<version> release\windows\beyond-software.iss   ->  dist\Beyond Software Setup.exe
 ;
 ; Per user, without administrator rights, into %LOCALAPPDATA%\Programs\Beyond Software (the folder the hub uses for
@@ -27,6 +28,7 @@ OutputBaseFilename=Beyond Software Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\icon\beyond-software.ico
 UninstallDisplayName=Beyond Software
 UninstallDisplayIcon={app}\Beyond Software.exe
 CloseApplications=yes
