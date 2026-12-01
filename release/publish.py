@@ -2,7 +2,8 @@
 
     .venv/bin/python -m release.publish dist/* --version 0.1.0 [--dry-run]
 
-Creates the release `hub-v<version>` in this repository (never marked latest: the hub reads the `catalog` release),
+Creates the release `hub-v<version>` in this repository, marked latest (so the Releases page shows the hub to
+visitors; product releases are never marked latest),
 uploads the files, puts the self-update archives into `catalog.json` under the id
 `beyond-software`, signs the catalog with `CATALOG_SIGNING_KEY` (the same key as the products) and replaces
 `catalog.json` and `catalog.json.sig` in the `catalog` release. Talks to GitHub through `gh` (GH_TOKEN in CI).
@@ -86,7 +87,7 @@ def publish(paths: list[str], version: str, key: str, run: Callable = subprocess
             handle.write(data)
         with open(signature_path, "w", encoding="ascii") as handle:
             handle.write(signature + "\n")
-        _gh(run, "release", "create", tag(version), *paths, "--repo", REPO, "--latest=false",
+        _gh(run, "release", "create", tag(version), *paths, "--repo", REPO, "--latest",
             "--title", f"Beyond Software {version}", "--notes", f"Beyond Software {version}: installers and self-update.")
         if _gh(run, "release", "view", "catalog", "--repo", REPO, check=False).returncode != 0:
             _gh(run, "release", "create", "catalog", "--repo", REPO, "--latest=false", "--title", "Catalog",

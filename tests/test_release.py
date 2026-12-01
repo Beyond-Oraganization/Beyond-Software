@@ -92,6 +92,24 @@ class PublishTests(unittest.TestCase):
         again = publish.merge(merged, "0.2.0", {}, datetime(2026, 11, 29, tzinfo=UTC))
         self.assertEqual(len(again["products"]["beyond-software"]["releases"]), 1)
 
+    def test_the_hub_release_is_the_one_github_shows_as_latest(self):
+        import base64
+        import subprocess
+
+        from cryptography.hazmat.primitives import serialization
+        private_key, _ = keypair()
+        raw = private_key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+        calls = []
+
+        def fake_run(argv, **_):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 1 if argv[1:3] == ["release", "download"] else 0, "", "")
+
+        publish.publish([], "0.2.0", base64.b64encode(raw).decode(), run=fake_run)
+        create = next(argv for argv in calls if argv[1:4] == ["release", "create", "hub-v0.2.0"])
+        self.assertIn("--latest", create)
+        self.assertNotIn("--latest=false", create)
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -121,10 +139,12 @@ class MacInstallTests(unittest.TestCase):
         self.assertIn('[ "$expected" != "$actual" ]', script)  # refuses a download that does not match SHA256SUMS
         self.assertIn('DMG="Beyond.Software.dmg"', script)  # GitHub's name for "Beyond Software.dmg"
         self.assertNotIn("sudo", script)
-        self.assertIn("releases/latest/download", script)
+        self.assertNotIn("releases/latest", script)  # GitHub caches "latest", and a product release could take it
+        self.assertIn('HUB_TAG="hub-v', script)
 
     def test_the_release_publishes_the_install_command_and_its_checksums(self):
         workflow = read(".github", "workflows", "release.yml")
-        self.assertIn("cp release/macos/install.sh dist/install.sh", workflow)
+        self.assertIn('s/^HUB_TAG=.*/HUB_TAG=\\"hub-v$version\\"/', workflow)  # the command names this release
+        self.assertIn("gh release upload catalog dist/install.sh", workflow)  # and is read from the fixed release
         self.assertIn("sha256sum -- * > SHA256SUMS", workflow)
         self.assertIn("xcrun notarytool submit", workflow)  # with the Developer ID secrets the app is notarized

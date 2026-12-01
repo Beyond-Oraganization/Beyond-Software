@@ -166,6 +166,8 @@ jobs:
           version="$(uv run python -c 'from release.build import version; print(version())')"
           # The files keep GitHub's names (spaces become dots), so the install command and the checksums agree with them.
           for file in dist/*\ *; do [ -e "$file" ] && mv "$file" "${file// /.}"; done
-          cp release/macos/install.sh dist/install.sh
+          sed "s/^HUB_TAG=.*/HUB_TAG=\"hub-v$version\"/" release/macos/install.sh > dist/install.sh
           (cd dist && sha256sum -- * > SHA256SUMS)
           uv run python -m release.publish dist/* --version "$version"
+          # The install command is read from the fixed `catalog` release, so it always installs this newest hub.
+          gh release upload catalog dist/install.sh --repo "$GITHUB_REPOSITORY" --clobber

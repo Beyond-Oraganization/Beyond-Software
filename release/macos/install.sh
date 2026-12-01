@@ -1,7 +1,10 @@
 #!/bin/sh
-# Installs Beyond Software on a Mac with Apple silicon, from the newest release on GitHub:
+# Installs Beyond Software on a Mac with Apple silicon, from the newest hub release on GitHub:
 #
-#   curl -fsSL https://github.com/Beyond-Oraganization/Beyond-Software/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/Beyond-Oraganization/Beyond-Software/releases/download/catalog/install.sh | sh
+#
+# The command lives in the fixed `catalog` release (never in "latest", which GitHub caches and which a product release
+# could take over). The release workflow writes the hub release it belongs to into HUB_TAG.
 #
 # A file downloaded with curl is not marked as "downloaded from the internet", so macOS does not stop the app with
 # "Apple could not verify…" (the app is not signed with an Apple Developer ID yet). The script checks the disk image
@@ -9,7 +12,8 @@
 # and opens it. It needs no administrator password and changes nothing else on the Mac.
 set -eu
 
-BASE="https://github.com/Beyond-Oraganization/Beyond-Software/releases/latest/download"
+HUB_TAG="hub-v0.1.0"
+BASE="https://github.com/Beyond-Oraganization/Beyond-Software/releases/download/$HUB_TAG"
 DMG="Beyond.Software.dmg"
 APP="Beyond Software.app"
 
