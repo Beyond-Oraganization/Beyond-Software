@@ -134,6 +134,14 @@ class AddProductTests(unittest.TestCase):
         self.assertEqual(catalog.pick_release(found.products["beyond-sales"], "windows-x64", parse_version("0.1.0")).version,
                          (0, 1, 0))
 
+    def test_beyond_work_is_listed_and_offered_in_the_catalog_workflow(self):
+        from release import add_product
+
+        merged = add_product.merge(None, "beyond-work", "0.1.0", {}, datetime(2026, 12, 4, tzinfo=UTC))
+        self.assertEqual(merged["products"]["beyond-work"]["name"], "Beyond Work")
+        choices = ", ".join(sorted(add_product.PRODUCTS))
+        self.assertIn(f"options: [{choices}]", read(".github", "workflows", "catalog.yml"))
+
 
 class IconTests(unittest.TestCase):
     def test_every_build_uses_the_icon_made_from_the_svg(self):

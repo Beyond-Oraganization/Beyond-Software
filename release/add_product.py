@@ -21,7 +21,10 @@ from datetime import UTC, datetime
 
 from release.publish import REPO, sign
 
-PRODUCTS = {"beyond-sales": ("Beyond Sales", "B2B outreach: companies, emails, replies and leads.")}
+PRODUCTS = {
+    "beyond-sales": ("Beyond Sales", "B2B outreach: companies, emails, replies and leads."),
+    "beyond-work": ("Beyond Work", "Fills job application forms with your details; you check and send them."),
+}
 SUFFIXES = {"-macos-arm64.tar.gz": "macos-arm64", "-windows-x64.zip": "windows-x64"}
 MIN_HUB_VERSION = "0.1.0"
 

@@ -119,5 +119,7 @@ release.
 - `catalog.json.sig` is the Ed25519 signature of the exact bytes of `catalog.json`, Base64-encoded. The hub has the public
   key built in and refuses a catalog with a missing or wrong signature, and a package whose SHA-256 or size differs from
   the catalog.
-- The private key exists only as the `CATALOG_SIGNING_KEY` secret of the product repositories' release workflows
-  (`python -m distribution.publish keygen` makes a pair). Rotating it means a hub release with the new public key first.
+- The private key exists only as the `CATALOG_SIGNING_KEY` secret of the repositories whose workflows sign the catalog:
+  the hub (it adds an uploaded product release with `release/add_product.py`) and a product that publishes by itself
+  (`python -m distribution.publish keygen` makes a pair). A product that only uploads its packages to the release
+  `<id>-v<version>` needs no key. Rotating the key means a hub release with the new public key first.

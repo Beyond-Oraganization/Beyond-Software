@@ -9,7 +9,7 @@ on:
       product:
         description: "Product id"
         type: choice
-        options: [beyond-sales]
+        options: [beyond-sales, beyond-work]
       version:
         description: "Version (MAJOR.MINOR.PATCH), already uploaded as <product>-v<version>"
         type: string
